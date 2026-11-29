@@ -11,7 +11,9 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 
-ROOT = Path(__file__).resolve().parents[1]
+# Host-side commands use their checkout. Inside the packaged manager the code
+# lives in the image, while bind paths passed to Docker belong to the host.
+ROOT = Path(os.environ.get("SRE_MANAGER_PROJECT_DIR", Path(__file__).resolve().parents[1]))
 
 
 def atomic_write(path, content, mode=0o600):
@@ -57,6 +59,15 @@ def compose(*args, **kwargs):
 def read_state():
     path = ROOT / "runtime/state.json"
     return json.loads(path.read_text()) if path.exists() else {}
+
+
+def prometheus_url(timeout=10):
+    """Read the actual loopback binding after Compose has started Prometheus."""
+    binding = compose("--profile", "slots", "port", "prometheus", "9090", timeout=timeout).stdout
+    host, _, port = binding.strip().rpartition(":")
+    if host != "127.0.0.1" or not port.isdecimal() or not 1 <= int(port) <= 65535:
+        raise RuntimeError("Expected a single loopback port for the lab Prometheus")
+    return f"http://{host}:{port}"
 
 
 def write_state(state):

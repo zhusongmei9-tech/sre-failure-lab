@@ -1,0 +1,19 @@
+[Unit]
+Description=SRE failure lab with containerized lifecycle and self-healing
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/sre-failure-lab
+ExecStart=/bin/bash /opt/sre-failure-lab/scripts/manage_container.sh start
+# Also clean up a partially started project when ExecStart times out.
+ExecStopPost=/bin/bash /opt/sre-failure-lab/scripts/manage_container.sh stop
+TimeoutStartSec=360
+TimeoutStopSec=420
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

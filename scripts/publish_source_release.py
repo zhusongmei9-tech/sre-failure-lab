@@ -29,6 +29,7 @@ GUIDES = {
     "docs/from-zero/03-product-rollout-hpa.md",
     "docs/from-zero/04-operations.md",
     "docs/from-zero/05-capacity.md",
+    "docs/from-zero/06-container-management.md",
 }
 BASE = f"repos/{REPO}"
 SOURCE_DIRS = {
@@ -48,8 +49,10 @@ SOURCE_FILES = {
     ".env.example",
     ".gitignore",
     "Dockerfile",
+    "Dockerfile.manager",
     "Makefile",
     "compose.yaml",
+    "compose.manager.yaml",
     "compose.resources.yaml",
     "compose.runtime.yaml",
     "pyproject.toml",

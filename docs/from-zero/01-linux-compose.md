@@ -102,7 +102,8 @@ docker compose -f compose.runtime.yaml --profile slots config --quiet
 | --- | --- |
 | `LAB_TOKEN`、`GRAFANA_ADMIN_PASSWORD` | 自生成。前者用于受保护的教学控制请求，后者用于 Grafana 初始 `admin` 登录。密码只在虚机的私有 `.env` 查看，分享排错信息时用 `config --quiet` 做校验。 |
 | `METRICS_HOST_GATEWAY` | 填上面测出的 Docker 网关。node_exporter 在此地址监听 9100；Prometheus 使用 Compose 的 host-gateway 映射访问它。 |
-| `RUNTIME_BIND_HOST` | 本章填 `127.0.0.1`，让 18000 和 3000 仅本机可达；电脑通过 SSH 隧道访问。实验室若改为 `0.0.0.0`，要同时限定可信网络的入站访问。槽端口和真实栈的 9090 始终绑定回环地址。 |
+| `RUNTIME_BIND_HOST` | 本章填 `127.0.0.1`，让 18000 和 3000 仅本机可达；电脑通过 SSH 隧道访问。实验室若改为 `0.0.0.0`，要同时限定可信网络的入站访问。槽端口和 Prometheus 宿主端口始终绑定回环地址。 |
+| `RUNTIME_PROMETHEUS_PORT` | 真实栈的 Prometheus 宿主端口，默认 9090。已有程序占用时，在 `.env` 改用一个空闲端口；用 `docker compose -f compose.runtime.yaml port prometheus 9090` 查看实际监听地址。 |
 | `API_CPUS`、`API_MEMORY_LIMIT` | 每个 API 容器的 CPU 和内存上限，模板默认 `1.0` 和 `256m`，初次运行可保留。 |
 | `API_BIND_HOST`、`API_PORT`、`PROMETHEUS_PORT`、`GRAFANA_PORT` | 教学栈读取这些值。真实栈的监听端口见上表。 |
 | `LOAD_RPS`、`LOAD_WORKERS` | 控制教学栈可选 traffic profile 的目标每秒请求数和并发 worker 数，模板均为 10。真实业务与 K8s 演练的压测脚本各有自己的参数。 |
@@ -132,7 +133,8 @@ curl -fsS http://127.0.0.1:18000/version
 curl -fsS http://127.0.0.1:18000/health/ready
 curl -si http://127.0.0.1:18000/products/2
 curl -si http://127.0.0.1:18000/products/2
-curl -fsS http://127.0.0.1:9090/-/ready
+prom_addr=$(docker compose -f compose.runtime.yaml port prometheus 9090)
+curl -fsS "http://${prom_addr}/-/ready"
 curl -fsS http://127.0.0.1:3000/api/health
 ```
 

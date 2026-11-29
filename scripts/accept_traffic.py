@@ -15,6 +15,7 @@ import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+from functools import partial
 from http.client import HTTPException
 from pathlib import Path
 from urllib.error import HTTPError
@@ -173,11 +174,12 @@ class MetricsSampler:
         self.rows = []
         self.failure = None
         self.thread = threading.Thread(target=self.run, name="prometheus-sampler")
+        self.prometheus = common.prometheus_url()
 
     @staticmethod
-    def query(item):
+    def query(item, base_url="http://127.0.0.1:9090"):
         name, expression = item
-        url = "http://127.0.0.1:9090/api/v1/query?" + urlencode({"query": expression})
+        url = base_url + "/api/v1/query?" + urlencode({"query": expression})
         try:
             with urlopen(url, timeout=2) as response:
                 body = json.load(response)
@@ -200,6 +202,7 @@ class MetricsSampler:
     def run(self):
         try:
             with self.path.open("w") as stream, ThreadPoolExecutor(max_workers=4) as pool:
+                query = partial(self.query, base_url=self.prometheus)
                 while not self.stop.is_set():
                     started = time.monotonic()
                     with self.traffic.lock:
@@ -207,7 +210,7 @@ class MetricsSampler:
                     row = {
                         "timestamp": acceptance.utc_now(),
                         "phase": phase,
-                        "queries": dict(pool.map(self.query, QUERIES.items())),
+                        "queries": dict(pool.map(query, QUERIES.items())),
                     }
                     try:
                         active = common.read_state().get("active")

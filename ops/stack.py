@@ -249,10 +249,11 @@ def start():
                 stage = "start_monitoring"
                 _up(deadline, *MONITORING)
                 stage = "verify_stack"
+                prometheus = common.prometheus_url(timeout=_remaining(deadline, 10))
 
                 def verify():
                     _probe_api(deploy.EDGE_URL, version, deadline, expected_slot=active)
-                    _http("http://127.0.0.1:9090/-/ready", deadline, json_body=False)
+                    _http(prometheus + "/-/ready", deadline, json_body=False)
                     if _http("http://127.0.0.1:3000/api/health", deadline).get("database") != "ok":
                         raise RuntimeError("Grafana database is not healthy")
                     _assert_runtime_images(state, deadline)

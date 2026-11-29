@@ -1,0 +1,47 @@
+name: sre-lab-manager
+services:
+  manager:
+    image: sre-lab-manager:local
+    pull_policy: never
+    restart: unless-stopped
+    # The existing probes use the host's loopback-only slot and monitoring ports.
+    network_mode: host
+    init: true
+    read_only: true
+    tmpfs: ["/tmp:size=16m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    stop_grace_period: 5m
+    environment:
+      SRE_MANAGER_PROJECT_DIR: ${SRE_MANAGER_PROJECT_DIR:?Use scripts/manage_container.sh}
+      DOCKER_CONFIG: /tmp/docker-config
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - type: bind
+        source: ${SRE_MANAGER_PROJECT_DIR}/.env
+        target: ${SRE_MANAGER_PROJECT_DIR}/.env
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${SRE_MANAGER_PROJECT_DIR}/compose.runtime.yaml
+        target: ${SRE_MANAGER_PROJECT_DIR}/compose.runtime.yaml
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${SRE_MANAGER_PROJECT_DIR}/monitoring
+        target: ${SRE_MANAGER_PROJECT_DIR}/monitoring
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${SRE_MANAGER_PROJECT_DIR}/runtime
+        target: ${SRE_MANAGER_PROJECT_DIR}/runtime
+        bind: {create_host_path: false}
+    healthcheck:
+      test: ["CMD", "python", "-m", "ops.manager", "ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 150s
+    logging:
+      driver: json-file
+      options: {max-size: "5m", max-file: "3"}

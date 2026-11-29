@@ -1,6 +1,6 @@
 # SRE Failure Lab｜SRE 故障演练实验室
 
-一个面向 SRE 学习与实践的单机实验项目：以 FastAPI 商品查询和 Redis 缓存为业务，练习故障注入、资源观测、真实自愈、蓝绿发布和回滚。提供 Docker Compose 教学环境，以及由 Linux systemd 统一管理的真实运行环境。
+在 Linux 虚机上运行 FastAPI 商品查询和 Redis 缓存，练习故障注入、资源观测、真实自愈、蓝绿发布和回滚。真实运行栈支持容器统一管理，也可由 systemd 管理。[从零部署容器管理模式](docs/from-zero/06-container-management.md)
 
 `main` 分支包含可独立部署的 Kubernetes 商品实验环境。在持续商品查询下，可复现滚动发布、失败回滚及 HPA 自动扩缩容，并用 Grafana 查看流量和副本变化。[部署与实机验收](docs/k8s-product-lab.md)
 
@@ -32,9 +32,9 @@ flowchart LR
     Edge --> API[活动 FastAPI 槽 blue / green]
     API --> Redis[Redis 缓存]
     API --> Data[只读样例商品数据]
-    Heal[宿主机自愈控制器] -.探测与受限重启.-> API
+    Heal[自愈控制器] -.探测与受限重启.-> API
     Heal -.探测与受限重启.-> Redis
-    Deploy[宿主机发布控制器] -.候选验证与切流.-> Edge
+    Deploy[发布控制器] -.候选验证与切流.-> Edge
     Metrics[API / node_exporter / cAdvisor] --> Prometheus --> Grafana
 ```
 
@@ -44,6 +44,7 @@ flowchart LR
 | --- | --- | --- |
 | 教学环境 | `compose.yaml`、`make`、`scripts/lab.py` | 快速体验商品服务、缓存、故障注入和模拟控制流程 |
 | Linux 真实环境 | `compose.runtime.yaml`、`ops`、systemd | 真正重启容器、切换版本、回滚及统一管理服务 |
+| 容器管理的真实环境 | [容器管理入口](scripts/manage_container.sh)、[第六章](docs/from-zero/06-container-management.md) | 用一组命令启动、检查、停止整个 Compose 服务，让容器内控制器执行自愈 |
 | 组件模拟 | `python -m scripts.simulate` | 使用 fake Redis 验证模拟逻辑，不操作真实容器 |
 
 `/console` 中的自愈与发布面板，以及 `/lab/healing`、`/lab/deployment`，展示的是教学模拟器。真实控制器的状态由 `ops` 和 `runtime/` 记录提供。两种 Compose 环境使用部分相同端口，默认配置不要在同一机器同时启动。

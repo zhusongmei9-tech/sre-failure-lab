@@ -1,0 +1,10 @@
+# Build with scripts/manage_container.sh build. The build context contains
+# only the controller and the same native Docker clients used on this host.
+FROM sre-lab-api:0.3.0
+USER root
+WORKDIR /usr/local/lib/sre-manager
+COPY docker /usr/local/bin/docker
+COPY docker-compose /usr/local/libexec/docker/cli-plugins/docker-compose
+COPY ops ./ops
+RUN docker --version && docker compose version
+CMD ["python", "-m", "ops.manager"]

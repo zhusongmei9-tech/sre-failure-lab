@@ -46,6 +46,8 @@ def lab(tmp_path, monkeypatch):
         if args[2] == "stop":
             running.clear()
         output = "container-" + args[-1] if args[2] == "ps" else ""
+        if args[2:] == ("port", "prometheus", "9090"):
+            output = "127.0.0.1:19091"
         return subprocess.CompletedProcess(args, 0, stdout=output)
 
     def run(args, **kwargs):
@@ -105,6 +107,7 @@ def test_start_restores_saved_route_in_order_and_preserves_release_and_budget(la
         "running_containers": 8,
     }
     assert len(running) == 8
+    assert any(row[:2] == ("http", "http://127.0.0.1:19091/-/ready") for row in calls)
     assert (root / "runtime/state.json").read_bytes() == original
     assert (root / "runtime/healing.json").read_text() == '{"attempts": 2}'
     assert (root / "runtime/fault-test.json").read_text() == '{"error_rate": 0.2}'
